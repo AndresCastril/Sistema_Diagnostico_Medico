@@ -17,6 +17,10 @@ public class SistemaDiagnostico {
         FactsBuilder.construirFactsEnfermedad();
         FactsBuilder.construirFactsCategoria();
 
+        // Cargar historial de MySQL a Prolog
+        DiagnosticoDAO dao = new DiagnosticoDAO();
+        dao.cargarHistorialAProlog();
+
         // Abrir ventana
         new Ventana();
     }

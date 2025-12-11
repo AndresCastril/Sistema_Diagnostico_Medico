@@ -2,7 +2,6 @@ package com.juancamilocardona.sistemadiagnostico;
 
 import javax.swing.*;
 import java.awt.*;
-import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,10 +14,7 @@ public class Ventana extends JFrame {
     private List<JCheckBox> checkboxesSintomas = new ArrayList<>();
     DiagnosticoDAO dao = new DiagnosticoDAO();
 
-    
-    
     public Ventana() {
-
         setTitle("Sistema Experto Médico");
         setSize(400, 600);
         setLayout(new GridLayout(0, 2));
@@ -56,7 +52,6 @@ public class Ventana extends JFrame {
         setVisible(true);
     }
 
-   
     private void cargarSintomasEnUI() {
         try {
             SintomaDAO dao = new SintomaDAO();
@@ -64,13 +59,10 @@ public class Ventana extends JFrame {
 
             for (Sintoma s : lista) {
                 JCheckBox cb = new JCheckBox(s.getDescripcion());
-
                 cb.putClientProperty("codigo", s.getCodigo());
-
                 checkboxesSintomas.add(cb);
                 add(cb);
             }
-
             revalidate();
             repaint();
 
@@ -80,7 +72,6 @@ public class Ventana extends JFrame {
         }
     }
 
-  
     private void diagnosticar() {
         String sintomasSeleccionados = obtenerSintomasSeleccionados();
         System.out.println("Síntomas enviados a Prolog: " + sintomasSeleccionados);
@@ -91,18 +82,13 @@ public class Ventana extends JFrame {
             mostrarAlerta("No se encontró diagnóstico.");
         } else {
             String[] partes = respuesta.split("\\|");
-
-            mostrarAlerta("Enfermedad: " + partes[0] +
-                            "\nRecomendación: " + partes[1]);
-
+            mostrarAlerta("Enfermedad: " + partes[0] + "\nRecomendación: " + partes[1]);
             dao.guardar(txtDocumento.getText(), partes[0], sintomasSeleccionados);
         }
     }
 
-  
     private String obtenerSintomasSeleccionados() {
         StringBuilder sb = new StringBuilder("[");
-
         for (JCheckBox cb : checkboxesSintomas) {
             if (cb.isSelected()) {
                 String codigo = (String) cb.getClientProperty("codigo");
@@ -112,85 +98,60 @@ public class Ventana extends JFrame {
         if (sb.length() > 1 && sb.charAt(sb.length() - 1) == ',') {
             sb.deleteCharAt(sb.length() - 1);
         }
-
         sb.append("]");
         return sb.toString();
     }
 
-
+    // AHORA CONSULTA A PROLOG
     private void verHistorial() {
-
         String documento = txtDocumento.getText().trim().toUpperCase();
         if (documento.isEmpty()) {
             mostrarAlerta("Ingrese un documento");
             return;
         }
 
-        DiagnosticoDAO dao = new DiagnosticoDAO();
-        UsuarioDAO usuarioDao = new UsuarioDAO();
-        ResultSet rs = dao.obtenerPorUsuario(documento);
+        List<String[]> historial = PrologQueryExecutor.obtenerHistorial(documento);
 
-
-        StringBuilder sb = new StringBuilder("Historial de " + documento + ":\n");
-
-        try {
-            Usuario usuario = usuarioDao.obtenerPorDocumento(documento);
-            if (usuario != null) {
-                sb.append(usuario.getNombre() + "\n\n");
-            }
-            while (rs != null && rs.next()) {
-                String enf = rs.getString("enfermedad");
-                String sin = rs.getString("sintomas");
-                sb.append("Enfermedad: ").append(enf)
-                        .append("\nSíntomas: ").append(sin)
-                        .append("\n------------------------\n");
-            }
-            mostrarAlerta(sb.toString());
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            mostrarAlerta("Error al leer historial");
+        if (historial.isEmpty()) {
+            mostrarAlerta("No hay historial para este usuario");
+            return;
         }
+
+        StringBuilder sb = new StringBuilder("Historial de " + documento + ":\n\n");
+        for (String[] registro : historial) {
+            sb.append("Enfermedad: ").append(registro[0])
+              .append("\nSíntomas: ").append(registro[1])
+              .append("\n------------------------\n");
+        }
+        mostrarAlerta(sb.toString());
     }
 
+    // AHORA CONSULTA A PROLOG
     private void verResumen() {
-        String documento = txtDocumento.getText().trim();
+        String documento = txtDocumento.getText().trim().toUpperCase();
         if (documento.isEmpty()) {
             mostrarAlerta("Ingrese un documento");
             return;
         }
 
-        DiagnosticoDAO dao = new DiagnosticoDAO();
-        List<ResumenDiagnostico> lista = dao.obtenerResumenPorUsuario(documento);
+        List<String[]> resumen = PrologQueryExecutor.obtenerResumen(documento);
 
-        if (lista.isEmpty()) {
+        if (resumen.isEmpty()) {
             mostrarAlerta("No hay diagnósticos para este usuario");
             return;
         }
 
-        try {
-            UsuarioDAO usuarioDao = new UsuarioDAO();
-            Usuario usuario = usuarioDao.obtenerPorDocumento(documento);
-            StringBuilder sb = new StringBuilder("Resumen de diagnósticos de " + documento + ":\n");
-            if (usuario != null) {
-                sb.append(usuario.getNombre() + "\n\n");
-            }
-            for (ResumenDiagnostico r : lista) {
-                sb.append("Enfermedad: ").append(r.getEnfermedad()).append("\n")
-                        .append("Categoría: ").append(r.getCategoria()).append("\n")
-                        .append("Recomendación: ").append(r.getRecomendacion()).append("\n")
-                        .append("Veces diagnosticada: ").append(r.getVeces()).append("\n")
-                        .append("---------------------------------\n");
-            }
-
-            mostrarAlerta(sb.toString());
-        } catch (Exception e) {
-
+        StringBuilder sb = new StringBuilder("Resumen de " + documento + ":\n\n");
+        for (String[] r : resumen) {
+            sb.append("Enfermedad: ").append(r[0]).append("\n")
+              .append("Categoría: ").append(r[1]).append("\n")
+              .append("Recomendación: ").append(r[2]).append("\n")
+              .append("Veces diagnosticada: ").append(r[3]).append("\n")
+              .append("---------------------------------\n");
         }
-
+        mostrarAlerta(sb.toString());
     }
 
-  
     private void exportarCSV() {
         String documento = txtDocumento.getText().trim().toUpperCase();
         if (documento.isEmpty()) {
@@ -199,14 +160,10 @@ public class Ventana extends JFrame {
         }
 
         String ruta = "historial_" + documento + ".csv";
-
-        DiagnosticoDAO dao = new DiagnosticoDAO();
         dao.exportarHistorialCSV(documento, ruta);
-
         mostrarAlerta("CSV generado en:\n" + new java.io.File(ruta).getAbsolutePath());
     }
 
-   
     private void guardarUsuarioSiNoExiste() {
         String documento = txtDocumento.getText().trim();
         String nombre = txtUsuario.getText().trim();
@@ -216,7 +173,6 @@ public class Ventana extends JFrame {
             mostrarAlerta("Por favor ingresa el documento del usuario.");
             return;
         }
-
         if (nombre.isEmpty()) {
             mostrarAlerta("Por favor ingresa el nombre del usuario.");
             return;
@@ -234,9 +190,7 @@ public class Ventana extends JFrame {
 
         try {
             UsuarioDAO usuarioDAO = new UsuarioDAO();
-
             Usuario existente = usuarioDAO.obtenerPorDocumento(documento);
-
             if (existente == null) {
                 Usuario nuevo = new Usuario(documento, nombre, edad);
                 usuarioDAO.insertar(nuevo);
@@ -247,9 +201,7 @@ public class Ventana extends JFrame {
         }
     }
 
-
     private void mostrarAlerta(String mensaje) {
-        JOptionPane.showMessageDialog(this,
-                mensaje);
+        JOptionPane.showMessageDialog(this, mensaje);
     }
 }
