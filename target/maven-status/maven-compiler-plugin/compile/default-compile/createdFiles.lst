@@ -3,6 +3,7 @@ com\juancamilocardona\sistemadiagnostico\SistemaDiagnostico.class
 com\juancamilocardona\sistemadiagnostico\DiagnosticoDAO.class
 com\juancamilocardona\sistemadiagnostico\UsuarioDAO.class
 com\juancamilocardona\sistemadiagnostico\Ventana.class
+com\juancamilocardona\sistemadiagnostico\VentanaAdministracion.class
 com\juancamilocardona\sistemadiagnostico\SintomaDAO.class
 com\juancamilocardona\sistemadiagnostico\MySQLConnection.class
 com\juancamilocardona\sistemadiagnostico\PrologQueryExecutor.class
