@@ -2,6 +2,7 @@ package com.juancamilocardona.sistemadiagnostico;
 
 import java.sql.SQLException;
 import java.util.List;
+import org.jpl7.Query;
 
 public class FactsBuilder {
 
@@ -42,5 +43,29 @@ public class FactsBuilder {
             System.out.println("Error cargando categorias: " + e.getMessage());
         }
         return true;
+    }
+     public static void recargarTodo() {
+        // 1. Limpiar hechos anteriores
+        limpiarHechosEnfermedades();
+        limpiarHechosCategorias();
+        
+        // 2. Recargar desde MySQL
+        construirFactsEnfermedad();
+        construirFactsCategoria();
+        
+        System.out.println("Base de conocimiento recargada desde MySQL");
+    }
+     
+    private static void limpiarHechosEnfermedades() {
+        Query q = new Query("retractall(enfermedad(_,_,_))");
+        q.hasSolution();
+        q.close();
+    }
+    
+    
+    private static void limpiarHechosCategorias() {
+        Query q = new Query("retractall(categoria(_,_))");
+        q.hasSolution();
+        q.close();
     }
 }

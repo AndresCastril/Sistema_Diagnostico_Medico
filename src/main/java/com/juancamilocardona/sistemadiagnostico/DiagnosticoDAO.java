@@ -11,6 +11,7 @@ public class DiagnosticoDAO {
     public void guardar(String usuario, String enfermedad, String sintomas) {
         try {
             Connection con = MySQLConnection.getInstance().getConnection();
+            
             Statement st = con.createStatement();
             st.executeUpdate(
                 "INSERT INTO diagnosticos(usuario_documento,enfermedad,sintomas) VALUES (" +
@@ -18,7 +19,7 @@ public class DiagnosticoDAO {
             );
             st.close();
 
-            // También guardar en Prolog
+            
             PrologQueryExecutor.guardarHistorial(usuario, enfermedad, sintomas);
 
         } catch (Exception e) {

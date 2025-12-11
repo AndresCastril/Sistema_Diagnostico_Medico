@@ -34,19 +34,31 @@ public class Ventana extends JFrame {
         JButton ver = new JButton("Ver Historial");
         JButton btnResumen = new JButton("Ver resumen");
         JButton btnExportar = new JButton("Exportar CSV");
+        JButton btnAdministrar = new JButton("Administrar Enfermedades");
 
         add(btn);
         add(ver);
         add(btnResumen);
         add(btnExportar);
+        add(btnAdministrar);
 
         btn.addActionListener(e -> {
             guardarUsuarioSiNoExiste();
             diagnosticar();
         });
+        
+        
         ver.addActionListener(e -> verHistorial());
         btnResumen.addActionListener(e -> verResumen());
         btnExportar.addActionListener(e -> exportarCSV());
+        
+       
+        btnAdministrar.addActionListener(e -> {
+                VentanaAdministracion ventana = new VentanaAdministracion();
+                ventana.setVisible(true);});
+        
+        
+
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setVisible(true);
@@ -126,7 +138,6 @@ public class Ventana extends JFrame {
         mostrarAlerta(sb.toString());
     }
 
-    // AHORA CONSULTA A PROLOG
     private void verResumen() {
         String documento = txtDocumento.getText().trim().toUpperCase();
         if (documento.isEmpty()) {
